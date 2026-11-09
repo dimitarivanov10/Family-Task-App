@@ -128,9 +128,14 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
 
     return () => unsubscribes.forEach((u) => u());
     // familyIds is compared by content, not reference, so re-subscribing
-    // only happens when the actual set of ids changes.
+    // only happens when the actual set of ids changes. Keep the
+    // undefined (stage 1 not resolved yet) and [] (resolved, zero
+    // families) cases distinguishable — both join to "", which would
+    // otherwise collapse into the same dependency value and make this
+    // effect silently skip running when a first-time user has no
+    // families yet, leaving `loading` stuck true forever.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [familyIds === undefined ? "" : familyIds.slice().sort().join(",")]);
+  }, [familyIds === undefined ? undefined : familyIds.slice().sort().join(",")]);
 
   const families = Object.values(familiesById);
   const activeFamily =
