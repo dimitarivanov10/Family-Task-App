@@ -8,6 +8,20 @@ import {
 } from "../lib/format";
 import type { Task } from "../types";
 
+function FlagIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className="h-3 w-3">
+      <path
+        d="M5 17V4m0 0h8.5c1 0 1.3 1 .5 1.6l-2.3 1.7a1 1 0 0 0 0 1.6l2.3 1.7c.8.6.5 1.6-.5 1.6H5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export default function TaskCard({
   task,
   assigneeNames,
@@ -36,6 +50,13 @@ export default function TaskCard({
           {STATUS_LABELS[task.status]}
         </span>
       </div>
+
+      {task.proposedDeadline && (
+        <span className="mt-1.5 inline-flex w-fit items-center gap-1 self-start rounded-full bg-accent-soft px-2 py-0.5 pl-1 text-[11px] font-medium text-accent">
+          <FlagIcon />
+          Нов срок?
+        </span>
+      )}
 
       {task.description && (
         <p className="mt-1.5 line-clamp-2 pl-1 text-xs text-ink-dim">{task.description}</p>

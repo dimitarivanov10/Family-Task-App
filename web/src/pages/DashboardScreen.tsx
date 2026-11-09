@@ -8,6 +8,7 @@ import TaskDetailModal from "../components/TaskDetailModal";
 import NotificationsBanner from "../components/NotificationsBanner";
 import FamilyManagerModal from "../components/FamilyManagerModal";
 import TaskHistoryModal from "../components/TaskHistoryModal";
+import NotificationsBell from "../components/NotificationsBell";
 import type { Task } from "../types";
 
 // Active board only — "archived" and "cancelled" tasks have no group
@@ -139,6 +140,7 @@ export default function DashboardScreen() {
             <HistoryIcon />
             История
           </button>
+          <NotificationsBell onOpenTask={(taskId) => setSelectedTaskId(taskId)} />
         </div>
       </header>
 

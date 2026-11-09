@@ -18,6 +18,7 @@ export default function TaskDetailModal({ task, onClose }: { task: Task; onClose
     reopenTask,
     proposeDeadline,
     acceptDeadlineProposal,
+    rejectDeadlineProposal,
     verifyTask,
     cancelTask,
   } = useTasks();
@@ -178,14 +179,24 @@ export default function TaskDetailModal({ task, onClose }: { task: Task; onClose
               {task.proposedBy && <> от {activeFamily.memberNames[task.proposedBy] ?? task.proposedBy}</>}
             </p>
             {canAcceptProposal ? (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => runAction(() => acceptDeadlineProposal(task.id))}
-                className="mt-1 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-bg hover:bg-accent-strong disabled:opacity-60"
-              >
-                Приеми новия срок
-              </button>
+              <div className="mt-1 flex gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => runAction(() => acceptDeadlineProposal(task.id))}
+                  className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-bg hover:bg-accent-strong disabled:opacity-60"
+                >
+                  Приеми новия срок
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => runAction(() => rejectDeadlineProposal(task.id))}
+                  className="rounded-full border border-accent/40 px-3 py-1 text-xs font-medium text-accent hover:bg-accent-soft disabled:opacity-60"
+                >
+                  Отхвърли
+                </button>
+              </div>
             ) : (
               task.proposedBy === user.uid && (
                 <p className="mt-1 text-xs text-accent/80">Изчаква се потвърждение от другата страна.</p>

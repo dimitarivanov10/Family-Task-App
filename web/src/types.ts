@@ -51,6 +51,7 @@ export type HistoryEventType =
   | "declined"
   | "deadline_proposed"
   | "deadline_accepted"
+  | "deadline_rejected"
   | "verified"
   | "archived"
   | "cancelled";

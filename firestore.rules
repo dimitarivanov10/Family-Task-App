@@ -56,7 +56,7 @@ service cloud.firestore {
     function historyEventTypes() {
       return [
         'created', 'seen', 'accepted', 'status_changed', 'declined',
-        'deadline_proposed', 'deadline_accepted',
+        'deadline_proposed', 'deadline_accepted', 'deadline_rejected',
         'verified', 'archived', 'cancelled'
       ];
     }
@@ -174,6 +174,21 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['effectiveDeadline', 'proposedDeadline', 'proposedBy', 'lastHistoryEventId'])
           && resource.data.proposedDeadline != null
           && request.resource.data.effectiveDeadline == resource.data.proposedDeadline
+          && request.resource.data.proposedDeadline == null
+          && request.resource.data.proposedBy == null
+          && request.auth.uid != resource.data.proposedBy
+          && (
+            (resource.data.proposedBy == resource.data.createdBy && request.auth.uid in resource.data.assignees)
+            || (resource.data.proposedBy != resource.data.createdBy && request.auth.uid == resource.data.createdBy)
+          )
+          && historyPairingValid(familyId, taskId);
+
+        // Reject a pending deadline proposal: only the other party may
+        // decline it — same counterparty rule as accepting, just clears
+        // the proposal instead of adopting it as the effective deadline.
+        allow update: if isVerified()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['proposedDeadline', 'proposedBy', 'lastHistoryEventId'])
+          && resource.data.proposedDeadline != null
           && request.resource.data.proposedDeadline == null
           && request.resource.data.proposedBy == null
           && request.auth.uid != resource.data.proposedBy

@@ -44,6 +44,7 @@ interface TaskContextValue {
   reopenTask: (taskId: string) => Promise<void>;
   proposeDeadline: (taskId: string, deadline: number) => Promise<void>;
   acceptDeadlineProposal: (taskId: string) => Promise<void>;
+  rejectDeadlineProposal: (taskId: string) => Promise<void>;
   verifyTask: (taskId: string) => Promise<void>;
   cancelTask: (taskId: string, reason: string) => Promise<void>;
 }
@@ -326,6 +327,32 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     );
   }
 
+  // Same counterparty-only check as accepting — the other party may
+  // decline a proposal instead of adopting it, clearing it back to no
+  // pending proposal without touching the current effective deadline.
+  async function rejectDeadlineProposal(taskId: string) {
+    if (!user) return;
+    const task = findTask(taskId);
+    if (!task.proposedDeadline || !task.proposedBy) {
+      throw new Error("Няма предложен срок за отхвърляне.");
+    }
+    if (task.proposedBy === user.uid) {
+      throw new Error("Не можете да отхвърлите собственото си предложение — трябва другата страна.");
+    }
+    const proposerIsCreator = task.proposedBy === task.createdBy;
+    const callerIsCreator = user.uid === task.createdBy;
+    const callerIsAssignee = task.assignees.includes(user.uid);
+    const allowed = proposerIsCreator ? callerIsAssignee : callerIsCreator;
+    if (!allowed) {
+      throw new Error("Само другата страна по задачата може да отхвърли този срок.");
+    }
+    await writeTaskChange(
+      taskId,
+      { proposedDeadline: null, proposedBy: null },
+      "deadline_rejected",
+    );
+  }
+
   // The creator reviewing a done task — never the assignee who did the
   // work, enforced both here and in firestore.rules.
   async function verifyTask(taskId: string) {
@@ -394,6 +421,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         reopenTask,
         proposeDeadline,
         acceptDeadlineProposal,
+        rejectDeadlineProposal,
         verifyTask,
         cancelTask,
       }}

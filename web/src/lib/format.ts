@@ -84,6 +84,7 @@ export const HISTORY_LABELS: Record<string, string> = {
   declined: "Отказана",
   deadline_proposed: "Предложен нов срок",
   deadline_accepted: "Приет нов срок",
+  deadline_rejected: "Отхвърлен нов срок",
   verified: "Проверена",
   archived: "Архивирана",
   cancelled: "Отменена",
