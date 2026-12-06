@@ -245,7 +245,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     }
     await writeTaskChange(
       taskId,
-      { status: "done", nextReminderAt: null },
+      { status: "done" },
       "status_changed",
       { from: task.status, to: "done" },
     );
@@ -263,7 +263,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     }
     await writeTaskChange(
       taskId,
-      { status: "declined", declineReason: trimmedReason, declinedBy: user.uid, nextReminderAt: null },
+      { status: "declined", declineReason: trimmedReason, declinedBy: user.uid },
       "declined",
       { reason: trimmedReason },
     );

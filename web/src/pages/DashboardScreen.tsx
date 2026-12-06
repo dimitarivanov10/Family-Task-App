@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useFamily } from "../context/FamilyContext";
 import { useTasks } from "../context/TaskContext";
@@ -72,6 +72,34 @@ export default function DashboardScreen() {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const selectedTask = tasks.find((t) => t.id === selectedTaskId) ?? null;
+
+  // Deep link from a push notification click (see sw.ts's notificationclick
+  // handler): ?task=<id>&family=<id> in the URL. Switches family first if
+  // needed, then waits for that family's tasks to actually load before
+  // opening the modal — re-runs as `tasks`/`families` come in, and is a
+  // no-op once the params are stripped from the URL below.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const taskId = params.get("task");
+    if (!taskId) return;
+
+    const familyId = params.get("family");
+    if (familyId && familyId !== activeFamily?.id) {
+      if (families.some((f) => f.id === familyId)) {
+        selectFamily(familyId);
+      }
+      return;
+    }
+
+    if (tasks.some((t) => t.id === taskId)) {
+      setSelectedTaskId(taskId);
+      params.delete("task");
+      params.delete("family");
+      const query = params.toString();
+      window.history.replaceState({}, "", window.location.pathname + (query ? `?${query}` : ""));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tasks, families, activeFamily]);
 
   async function copyFamilyId() {
     if (!activeFamily) return;

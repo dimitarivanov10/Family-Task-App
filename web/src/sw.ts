@@ -26,5 +26,23 @@ onBackgroundMessage(messaging, (payload) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(self.clients.openWindow("/"));
+
+  const taskId = event.notification.data?.taskId;
+  const familyId = event.notification.data?.familyId;
+  const targetUrl = taskId
+    ? `/?task=${encodeURIComponent(taskId)}${familyId ? `&family=${encodeURIComponent(familyId)}` : ""}`
+    : "/";
+
+  event.waitUntil(
+    (async () => {
+      const allClients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of allClients) {
+        if ("navigate" in client && "focus" in client) {
+          await client.navigate(targetUrl);
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(targetUrl);
+    })(),
+  );
 });
