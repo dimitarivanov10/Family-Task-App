@@ -1,0 +1,7 @@
+# Copy this file to .dev.vars for local `npm run dev` testing.
+# .dev.vars is gitignored — never commit the real file or paste the real
+# key into chat, a commit message, or anywhere else outside this file.
+#
+# Paste the full service account JSON (from Firebase console -> Project
+# settings -> Service accounts -> Generate new private key) as ONE line.
+FIREBASE_SERVICE_ACCOUNT={"type":"service_account","project_id":"notificationsapp-7e55c","private_key_id":"...","private_key":"-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n","client_email":"...@notificationsapp-7e55c.iam.gserviceaccount.com","client_id":"...","token_uri":"https://oauth2.googleapis.com/token"}

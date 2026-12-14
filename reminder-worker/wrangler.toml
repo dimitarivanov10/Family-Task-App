@@ -1,0 +1,13 @@
+name = "reminder-worker"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+FIREBASE_PROJECT_ID = "notificationsapp-7e55c"
+
+# FIREBASE_SERVICE_ACCOUNT is a secret, not a var — never put it here.
+# Set it with: wrangler secret put FIREBASE_SERVICE_ACCOUNT
+# (paste the full service account JSON key as one line when prompted)
