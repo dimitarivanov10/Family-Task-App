@@ -55,22 +55,38 @@ npx wrangler login
 
 Get a service account key: Firebase console → Project settings →
 Service accounts → **Generate new private key**. This downloads a JSON
-file — don't commit it anywhere.
+file — don't commit it anywhere, and don't retype or reformat it by
+hand (e.g. manually collapsing it to one line risks mangling the
+private key).
 
-Set it as a Worker secret (paste the entire JSON file's contents, as
-one line, when prompted):
+Set it as a Worker secret by piping the downloaded file straight in,
+so its exact bytes reach Wrangler with nothing hand-edited in between:
 
-```bash
-npx wrangler secret put FIREBASE_SERVICE_ACCOUNT
+PowerShell:
+
+```powershell
+Get-Content <path-to-downloaded-file>.json -Raw | npx wrangler secret put FIREBASE_SERVICE_ACCOUNT
 ```
+
+(macOS/Linux equivalent: `cat <file>.json | npx wrangler secret put FIREBASE_SERVICE_ACCOUNT`.)
 
 The project id is already set as a plain `[vars]` entry in
 `wrangler.toml` (`notificationsapp-7e55c`) since it isn't sensitive.
 
 ### Local testing
 
+`.dev.vars` is a plain `KEY=value` file, so the JSON has to be on a
+single physical line in it — unlike the secret above, this one can't
+be piped in as-is. Build it with PowerShell instead of retyping the
+key by hand:
+
+```powershell
+"FIREBASE_SERVICE_ACCOUNT=" + ((Get-Content <path-to-downloaded-file>.json -Raw | ConvertFrom-Json) | ConvertTo-Json -Compress) | Set-Content .dev.vars -Encoding utf8
+```
+
+Then:
+
 ```bash
-cp .dev.vars.example .dev.vars   # then paste the real JSON in, one line
 npm run dev
 ```
 

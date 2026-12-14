@@ -1,6 +1,13 @@
 import type { Env } from "./env";
 import { getAccessToken } from "./jwt";
-import { runTasksQuery, listDevices, patchNextReminderAt, deleteDevice, type DeviceDoc } from "./firestore";
+import {
+  runTasksQuery,
+  listDevices,
+  patchNextReminderAt,
+  deleteDevice,
+  ACTIVE_STATUSES,
+  type DeviceDoc,
+} from "./firestore";
 import { sendPush } from "./fcm";
 import { REMINDER_OFFSETS, findOffsetIndex, nextOffsetAfter } from "./offsets";
 
@@ -78,6 +85,26 @@ async function run(env: Env): Promise<void> {
     }
 
     if (task.nextReminderAt == null) continue;
+
+    // Defense-in-depth: the Firestore query already filters to
+    // pending/seen/accepted server-side (see firestore.ts), so this
+    // should never actually trigger. If it ever does — a race with a
+    // status change, or the server-side filter behaving unexpectedly —
+    // clean the task up instead of just skipping it: nextReminderAt
+    // can't be cleared by the browser client anymore (firestore.rules
+    // locks it after creation), so without this a finished task could
+    // otherwise sit there occupying a slot in every future run's
+    // 40-task limit forever.
+    if (!ACTIVE_STATUSES.includes(task.status)) {
+      try {
+        await patchNextReminderAt(accessToken, env.FIREBASE_PROJECT_ID, familyId, taskId, null);
+        requestCount++;
+        console.warn(`[worker] задача ${taskId}: статус "${task.status}" не е активен, nextReminderAt изчистен`);
+      } catch (err) {
+        console.error(`[worker] неуспешно изчистване на nextReminderAt за завършена задача ${taskId}:`, err);
+      }
+      continue;
+    }
 
     const firedIndex = findOffsetIndex(task.deadline, task.nextReminderAt);
     if (firedIndex === -1) {

@@ -80,7 +80,7 @@ export interface TaskDoc {
 // anyone about, and nextReminderAt can no longer be cleared by the
 // browser client (firestore.rules locks it after creation) — without
 // this, a long-finished task would otherwise get "reminded" forever.
-const ACTIVE_STATUSES = ["pending", "seen", "accepted"];
+export const ACTIVE_STATUSES = ["pending", "seen", "accepted"];
 
 export async function runTasksQuery(
   accessToken: string,
@@ -130,10 +130,13 @@ export async function runTasksQuery(
     if (!row.document) continue;
     const { familyId, taskId } = parseTaskPath(row.document.name);
     const fields = decodeFields(row.document.fields ?? {});
-    // Safety net in case the server-side filter is ever looser than
-    // intended — never act on a task outside the active statuses.
     const status = typeof fields.status === "string" ? fields.status : "";
-    if (!ACTIVE_STATUSES.includes(status)) continue;
+    // Finished-status rows aren't dropped here even though the query
+    // above already filters them out server-side — they're returned
+    // with their real status so the caller can clean up nextReminderAt
+    // on them (see index.ts) instead of silently skipping them, as a
+    // defense-in-depth measure in case that server-side filter is ever
+    // looser than intended.
 
     out.push({
       familyId,
