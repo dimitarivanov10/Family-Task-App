@@ -1,5 +1,9 @@
 import type { Timestamp } from "firebase/firestore";
 
+// If you add, rename, or remove a status here, also update
+// reminder-worker/src/firestore.ts's ACTIVE_STATUSES/FINISHED_STATUSES
+// — that worker treats any status in neither list as unknown and
+// deliberately leaves it untouched rather than guessing.
 export type TaskStatus =
   | "pending"
   | "seen"

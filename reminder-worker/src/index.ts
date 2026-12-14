@@ -6,6 +6,7 @@ import {
   patchNextReminderAt,
   deleteDevice,
   ACTIVE_STATUSES,
+  FINISHED_STATUSES,
   type DeviceDoc,
 } from "./firestore";
 import { sendPush } from "./fcm";
@@ -86,23 +87,33 @@ async function run(env: Env): Promise<void> {
 
     if (task.nextReminderAt == null) continue;
 
-    // Defense-in-depth: the Firestore query already filters to
-    // pending/seen/accepted server-side (see firestore.ts), so this
-    // should never actually trigger. If it ever does — a race with a
-    // status change, or the server-side filter behaving unexpectedly —
-    // clean the task up instead of just skipping it: nextReminderAt
-    // can't be cleared by the browser client anymore (firestore.rules
-    // locks it after creation), so without this a finished task could
-    // otherwise sit there occupying a slot in every future run's
-    // 40-task limit forever.
-    if (!ACTIVE_STATUSES.includes(task.status)) {
+    if (ACTIVE_STATUSES.includes(task.status)) {
+      // Normal case — falls through to the reminder logic below.
+    } else if (FINISHED_STATUSES.includes(task.status)) {
+      // Defense-in-depth: the Firestore query already filters to
+      // pending/seen/accepted server-side (see firestore.ts), so this
+      // should never actually trigger. If it ever does — a race with a
+      // status change, or the server-side filter behaving unexpectedly
+      // — clean the task up instead of just skipping it: nextReminderAt
+      // can't be cleared by the browser client anymore (firestore.rules
+      // locks it after creation), so without this a finished task could
+      // otherwise sit there occupying a slot in every future run's
+      // 40-task limit forever.
       try {
         await patchNextReminderAt(accessToken, env.FIREBASE_PROJECT_ID, familyId, taskId, null);
         requestCount++;
-        console.warn(`[worker] задача ${taskId}: статус "${task.status}" не е активен, nextReminderAt изчистен`);
+        console.warn(`[worker] задача ${taskId}: статус "${task.status}" е завършен, nextReminderAt изчистен`);
       } catch (err) {
         console.error(`[worker] неуспешно изчистване на nextReminderAt за завършена задача ${taskId}:`, err);
       }
+      continue;
+    } else {
+      // A status this worker doesn't recognize at all — e.g. the app
+      // added a new one that ACTIVE_STATUSES/FINISHED_STATUSES haven't
+      // been updated for yet. Never guess: just skip and log, so an
+      // unrecognized state can't accidentally get its nextReminderAt
+      // wiped (or, just as bad, get reminders sent for it).
+      console.warn(`[worker] задача ${taskId}: непознат статус "${task.status}", пропуска се без промяна`);
       continue;
     }
 

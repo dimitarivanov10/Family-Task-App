@@ -82,6 +82,14 @@ export interface TaskDoc {
 // this, a long-finished task would otherwise get "reminded" forever.
 export const ACTIVE_STATUSES = ["pending", "seen", "accepted"];
 
+// Keep in sync by hand with web/src/types.ts's TaskStatus union — that's
+// the authority on which statuses exist. Together, ACTIVE_STATUSES and
+// FINISHED_STATUSES must cover every value in that union; any status
+// that's in neither (e.g. a new one added to the app but not yet taught
+// to this worker) is treated as unknown and only skipped+logged in
+// index.ts, never cleaned up — see the comment there for why.
+export const FINISHED_STATUSES = ["done", "declined", "verified", "archived", "cancelled"];
+
 export async function runTasksQuery(
   accessToken: string,
   projectId: string,
