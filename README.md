@@ -58,24 +58,49 @@ See `web/src/context/FamilyContext.tsx` and `TaskContext.tsx` for the
 client side of every one of these writes, and `firestore.rules` for what
 actually enforces them.
 
-## Why no Cloud Functions (and no automated reminders)
+## Why no Cloud Functions (but reminders can still be sent)
 
-Cloud Functions, Cloud Scheduler and server-side FCM sending all require
-Firebase's paid Blaze plan (even though typical usage for a small family
-app would stay within the perpetual free tier, Blaze still requires
-attaching a billing account, which this project avoids entirely).
-Everything that previously ran as a Cloud Function now runs as a direct,
-rules-validated client write instead.
+Cloud Functions, Cloud Scheduler and server-side FCM sending through
+Firebase itself all require the paid Blaze plan (even though typical
+usage for a small family app would stay within the perpetual free tier,
+Blaze still requires attaching a billing account, which this project
+avoids entirely). Every write in `web/` is a direct, rules-validated
+client write — never a Cloud Function.
 
-**Consequence: there is currently no way to actually send the 5h/1h/
-30min/10min push reminders.** Sending a push notification to *another
-user's* device requires a server holding FCM credentials — there's no
-secure way to do that from the browser. The schema still has
-`nextReminderAt`/`remindersSent` fields (computed client-side at task
-creation, in `web/src/lib/offsets.ts`) so it's ready if a server
-component is added later, but nothing currently advances them or sends
-anything. `functions/` is kept in the repo for that future option but is
-not part of the deploy.
+That doesn't rule out sending the 5h/1h/30min/10min reminders from
+*outside* Firebase, though: anything that can hold a Firebase service
+account and call the FCM HTTP v1 API on a schedule works, and never
+touches Firebase billing at all. This project's reminders are sent by
+an external scheduled job — referred to below as "the Worker" — reading
+tasks' `nextReminderAt`/`remindersSent` fields (computed client-side at
+task creation, in `web/src/lib/offsets.ts`) and calling FCM directly; it
+lives outside this repo. `functions/` is kept in the repo but is
+unused/undeployed.
+
+### Message format the Worker must send
+
+`web/src/sw.ts` shows exactly one notification per push, built entirely
+from the message's `data` fields. The Worker must send **data-only**
+FCM messages — no top-level `notification` field in the payload. If one
+is present, the FCM SDK shows its own notification for it *in addition*
+to the one `onBackgroundMessage` shows, which is what caused duplicate
+notifications on iOS.
+
+Required `data` fields (plain strings, as FCM requires):
+
+| Field      | Purpose                                                     |
+|------------|--------------------------------------------------------------|
+| `title`    | Notification title                                           |
+| `body`     | Notification body                                             |
+| `taskId`   | Opens that task when the notification is clicked              |
+| `familyId` | Switches to that family first if it isn't already the active one |
+| `reminder` | Offset label (`5h`/`1h`/`30m`/`10m`) — used for deduplication  |
+
+The service worker tags each shown notification
+`task-<taskId>-<reminder>`, so a redelivered push for the same task and
+offset replaces the existing notification instead of stacking a
+duplicate; a different offset for the same task (or a push with no
+`taskId`) still shows as its own notification.
 
 ## Project layout
 
@@ -87,9 +112,9 @@ web/                    Frontend PWA (all writes happen here)
 functions/              Unused/undeployed — kept for a possible future Blaze upgrade
 ```
 
-## Push notification registration (no sending yet)
+## Push notification registration
 
-The app still registers each device's FCM token to
+The app registers each device's FCM token to
 `users/{uid}/devices/{deviceId}` via the "Включи известия" banner, since
 that's a direct, non-tamper-sensitive self-write. To test token
 registration:

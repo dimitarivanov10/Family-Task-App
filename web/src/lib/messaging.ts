@@ -100,6 +100,8 @@ export async function listenForForegroundMessages(
     return () => {};
   }
   return onMessage(messaging, (payload) => {
-    onNotification(payload.notification?.title ?? "Напомняне", payload.notification?.body ?? "");
+    // Data-only messages (see sw.ts) carry title/body under `data`, not
+    // `notification` — there is no `notification` field anymore.
+    onNotification(payload.data?.title ?? "Напомняне", payload.data?.body ?? "");
   });
 }
